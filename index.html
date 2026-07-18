@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ระบบจัดการสต็อก</title>
+<style>
+  :root{--primary:#6c63ff;--primary-dark:#574fd6;--success:#22c55e;--danger:#ef4444;--warning:#f59e0b;--bg:#f8f7ff;--card:#fff;--border:#e5e7eb;--text:#1f2937;--muted:#6b7280;--hq:#0f172a}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+  #loginScreen{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:16px}
+  .login-card{background:var(--card);border-radius:20px;padding:40px 32px;width:100%;max-width:380px;box-shadow:0 8px 32px rgba(108,99,255,.15)}
+  .login-logo{text-align:center;margin-bottom:24px}
+  .login-logo .icon{font-size:48px}
+  .login-logo h1{font-size:22px;font-weight:700;color:var(--primary);margin-top:8px}
+  .login-logo p{color:var(--muted);font-size:14px}
+  .field{margin-bottom:16px}
+  .field label{display:block;font-size:14px;font-weight:600;margin-bottom:6px;color:var(--text)}
+  .field input,.field select{width:100%;padding:12px 16px;border:2px solid var(--border);border-radius:12px;font-size:16px;font-family:inherit;transition:.2s;outline:none}
+  .field input:focus,.field select:focus{border-color:var(--primary)}
+  .btn{display:block;width:100%;padding:14px;border:none;border-radius:12px;font-size:16px;font-weight:700;font-family:inherit;cursor:pointer;transition:.2s}
+  .btn-primary{background:var(--primary);color:#fff}
+  .btn-primary:hover{background:var(--primary-dark)}
+  .btn-sm{display:inline-block;width:auto;padding:8px 16px;font-size:14px;border-radius:8px}
+  .btn-xs{display:inline-block;width:auto;padding:5px 10px;font-size:12px;border-radius:7px}
+  .btn-success{background:var(--success);color:#fff}
+  .btn-danger{background:var(--danger);color:#fff}
+  .btn-warning{background:var(--warning);color:#fff}
+  .btn-outline{background:#fff;color:var(--primary);border:2px solid var(--primary)}
+  .btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border)}
+  .error-msg{color:var(--danger);font-size:13px;text-align:center;margin-top:8px}
+  #app{display:none;min-height:100vh;flex-direction:column}
+  .topbar{background:var(--primary);color:#fff;padding:14px 20px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+  .topbar h2{font-size:17px;font-weight:700}
+  .topbar .user-info{font-size:13px;opacity:.85}
+  .topbar .logout-btn{background:rgba(255,255,255,.2);border:none;color:#fff;padding:6px 12px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:13px}
+  #app.hq-mode .topbar{background:var(--hq)}
+  .bottom-nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--border);display:flex;z-index:100}
+  .nav-item{flex:1;display:flex;flex-direction:column;align-items:center;padding:9px 2px 7px;cursor:pointer;border:none;background:none;font-family:inherit;color:var(--muted);font-size:10.5px;transition:.15s}
+  .nav-item.active{color:var(--primary)}
+  .nav-item .nav-icon{font-size:20px;margin-bottom:2px}
+  .page{display:none;padding:16px;padding-bottom:80px}
+  .page.active{display:block}
+  .card{background:var(--card);border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+  .card-title{font-size:15px;font-weight:700;margin-bottom:12px;color:var(--text)}
+  .tbl-wrap{overflow-x:auto;border-radius:12px;border:1px solid var(--border)}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th{background:#f3f4f6;padding:8px 8px;text-align:left;font-weight:700;color:var(--muted);white-space:nowrap;vertical-align:top}
+  td{padding:9px 8px;border-top:1px solid var(--border);vertical-align:middle}
+  tr:hover td{background:#fafafa}
+  .th-filter{margin-top:6px;display:flex;flex-direction:column;gap:3px;font-weight:400}
+  .th-filter.range2{flex-direction:row;gap:4px}
+  .th-filter select,.th-filter input{width:100%;padding:4px 6px;font-size:11px;border:1px solid var(--border);border-radius:6px;font-family:inherit;font-weight:400;color:var(--text);outline:none}
+  .th-filter.range2 input{width:58px}
+  .badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600}
+  .badge-green{background:#dcfce7;color:#166534}
+  .badge-yellow{background:#fef9c3;color:#92400e}
+  .badge-red{background:#fee2e2;color:#991b1b}
+  .badge-gray{background:#f3f4f6;color:#374151}
+  .filter-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .filter-bar select,.filter-bar input{padding:8px 10px;border:1px solid var(--border);border-radius:10px;font-size:13px;font-family:inherit;flex:1;min-width:110px;outline:none}
+  .filter-bar select:focus,.filter-bar input:focus{border-color:var(--primary)}
+  .filter-bar .dr-label{font-size:11px;color:var(--muted);align-self:center;white-space:nowrap}
+  .wizard-step{background:var(--card);border-radius:16px;padding:20px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+  .wizard-title{font-size:18px;font-weight:700;margin-bottom:6px}
+  .wizard-sub{color:var(--muted);font-size:14px;margin-bottom:20px}
+  .big-btn{background:#f3f4f6;border:2px solid var(--border);border-radius:14px;padding:18px;width:100%;text-align:left;cursor:pointer;margin-bottom:10px;font-family:inherit;transition:.15s;display:flex;align-items:center;gap:12px}
+  .big-btn:hover{border-color:var(--primary);background:#f0efff}
+  .big-btn .big-icon{font-size:28px}
+  .big-btn .big-label{font-size:16px;font-weight:700}
+  .big-btn .big-sub{font-size:13px;color:var(--muted)}
+  .lot-item{background:#f9fafb;border:2px solid var(--border);border-radius:12px;padding:14px;margin-bottom:8px;cursor:pointer;transition:.15s}
+  .lot-item:hover,.lot-item.selected{border-color:var(--primary);background:#f0efff}
+  .lot-item .lot-name{font-weight:700;font-size:15px}
+  .lot-item .lot-detail{font-size:13px;color:var(--muted);margin-top:4px}
+  .editable{cursor:pointer;border-bottom:1px dashed var(--primary)}
+  .inline-input{border:none;border-bottom:2px solid var(--primary);outline:none;font-family:inherit;font-size:13px;width:80px;background:transparent}
+  #toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#1f2937;color:#fff;padding:12px 24px;border-radius:12px;font-size:14px;font-weight:600;z-index:9999;opacity:0;transition:.3s;pointer-events:none;white-space:nowrap;max-width:90vw;text-align:center}
+  #toast.show{opacity:1}
+  .exp-soon{color:var(--warning);font-weight:700}
+  .section-header{font-size:18px;font-weight:700;margin-bottom:16px;color:var(--text)}
+  .summary-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:16px}
+  .summary-card{background:var(--card);border-radius:14px;padding:16px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+  .summary-card .s-num{font-size:26px;font-weight:800;color:var(--primary)}
+  .summary-card .s-label{font-size:12px;color:var(--muted);margin-top:2px}
+  .settings-tabs{display:flex;gap:8px;margin-bottom:14px}
+  .settings-tab{flex:1;padding:10px;border-radius:12px;border:2px solid var(--border);background:#fff;cursor:pointer;font-family:inherit;font-weight:700;font-size:13px;text-align:center}
+  .settings-tab.active{background:var(--hq);color:#fff;border-color:var(--hq)}
+  .crud-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--border)}
+  .crud-row:last-child{border-bottom:none}
+  .crud-name{font-weight:600;font-size:14px}
+  .crud-sub{font-size:12px;color:var(--muted)}
+  .crud-actions{display:flex;gap:6px}
+  .chip{display:inline-flex;align-items:center;gap:6px;background:#f3f4f6;border-radius:20px;padding:5px 12px;font-size:13px;margin:3px}
+  .chip button{background:none;border:none;color:var(--danger);cursor:pointer;font-weight:700;font-size:14px}
+  .add-form{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .add-form input,.add-form select{padding:9px 12px;border:1px solid var(--border);border-radius:10px;font-family:inherit;font-size:13px;flex:1;min-width:110px}
+  .row-cancelled{opacity:.45;text-decoration:line-through}
+  @media(max-width:480px){.summary-grid{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+
+<div id="loginScreen">
+  <div class="login-card">
+    <div class="login-logo"><div class="icon">💊</div><h1>คลินิกสต็อก</h1><p>ระบบจัดการสินค้าคงคลัง</p></div>
+    <div class="field"><label>ชื่อผู้ใช้</label><input type="text" id="loginUser" placeholder="กรอกชื่อผู้ใช้" autocomplete="username"></div>
+    <div class="field"><label>รหัสผ่าน</label><input type="password" id="loginPass" placeholder="กรอกรหัสผ่าน" autocomplete="current-password"></div>
+    <button class="btn btn-primary" onclick="doLogin()">เข้าสู่ระบบ</button>
+    <div id="loginError" class="error-msg"></div>
+    <p style="text-align:center;font-size:12px;color:var(--muted);margin-top:16px">Demo: <b>hq</b>/hq123 | <b>branch1</b>/b123 | <b>branch2</b>/b123</p>
+  </div>
+</div>
+
+<div id="app">
+  <div class="topbar">
+    <div><h2 id="topTitle">คลินิกสต็อก</h2><div class="user-info" id="topUser"></div></div>
+    <button class="logout-btn" onclick="doLogout()">ออกจากระบบ</button>
+  </div>
+
+  <div id="branchPages">
+    <div class="page active" id="pageStock">
+      <div class="section-header">📦 สต็อกสาขา</div>
+      <div class="filter-bar"><input type="text" id="brSearchTop" placeholder="🔍 ค้นหาสินค้า / Lot..." oninput="renderStockBody()"></div>
+      <div id="stockTableWrap"></div>
+    </div>
+
+    <div class="page" id="pageAction">
+      <div id="actionHome">
+        <div class="section-header">⚡ ดำเนินการ</div>
+        <button class="big-btn" onclick="startWizard('add')"><span class="big-icon">➕</span><div><div class="big-label">รับสินค้าเข้า</div><div class="big-sub">ส่งคำขอ รอ HQ อนุมัติ</div></div></button>
+        <button class="big-btn" onclick="startWizard('withdraw')"><span class="big-icon">🔽</span><div><div class="big-label">เบิกสินค้า</div><div class="big-sub">ใช้สินค้าที่สาขา (FEFO)</div></div></button>
+        <button class="big-btn" onclick="startWizard('transfer')"><span class="big-icon">🔄</span><div><div class="big-label">โอนสินค้า</div><div class="big-sub">ส่งไปสาขาอื่น (รอ HQ อนุมัติ)</div></div></button>
+        <button class="big-btn" onclick="startWizard('adjust')"><span class="big-icon">⚙️</span><div><div class="big-label">ปรับสต็อก</div><div class="big-sub">แก้ไขจำนวน (รอ HQ อนุมัติ)</div></div></button>
+      </div>
+      <div id="wizardArea" style="display:none"></div>
+    </div>
+
+    <div class="page" id="pageLog">
+      <div class="section-header">📋 ประวัติกิจกรรม</div>
+      <div class="filter-bar">
+        <select id="brLogType" onchange="renderLog()">
+          <option value="">ทุกประเภท</option><option value="add">รับสินค้า (คำขอ)</option><option value="withdraw">เบิก</option>
+          <option value="transfer">โอน</option><option value="adjust">ปรับสต็อก (คำขอ)</option><option value="approve">อนุมัติแล้ว</option><option value="reject">ถูกปฏิเสธ</option>
+        </select>
+        <input type="date" id="brLogFrom" onchange="renderLog()"><input type="date" id="brLogTo" onchange="renderLog()">
+      </div>
+      <div id="logList"></div>
+    </div>
+  </div>
+
+  <div id="hqPages" style="display:none">
+    <div class="page active" id="hqPageStock">
+      <div class="section-header">📊 สต็อกทุกสาขา</div>
+      <div class="filter-bar"><input type="text" id="hqSearchTop" placeholder="🔍 ค้นหา..." oninput="renderHQStockBody()"></div>
+      <div id="hqStockWrap"></div>
+    </div>
+
+    <div class="page" id="hqPagePending">
+      <div class="section-header">⏳ รออนุมัติ / ดำเนินการเอง</div>
+      <div class="filter-bar">
+        <button class="btn btn-outline btn-xs" onclick="toggleDirectAction('add')">➕ เพิ่ม</button>
+        <button class="btn btn-outline btn-xs" onclick="toggleDirectAction('withdraw')">🔽 เบิก</button>
+        <button class="btn btn-outline btn-xs" onclick="toggleDirectAction('transfer')">🔄 โอน</button>
+        <button class="btn btn-outline btn-xs" onclick="toggleDirectAction('adjust')">⚙️ ปรับ</button>
+      </div>
+      <div id="hqDirectForm" style="display:none;margin-bottom:12px"></div>
+      <div class="filter-bar">
+        <select id="pendCat" onchange="renderPending()"><option value="">ทุกหมวดหมู่</option></select>
+        <select id="pendProd" onchange="renderPending()"><option value="">ทุกสินค้า</option></select>
+        <select id="pendBranch" onchange="renderPending()"><option value="">ทุกสาขา</option></select>
+      </div>
+      <div class="filter-bar"><input type="date" id="pendFrom" onchange="renderPending()"><input type="date" id="pendTo" onchange="renderPending()"></div>
+      <div id="pendingList"></div>
+    </div>
+
+    <div class="page" id="hqPageLog">
+      <div class="section-header">📋 บันทึกกิจกรรมทั้งหมด</div>
+      <div class="filter-bar">
+        <select id="hqLogBranch" onchange="renderHQLog()"><option value="">ทุกสาขา</option></select>
+        <select id="hqLogCat" onchange="renderHQLog()"><option value="">ทุกหมวดหมู่</option></select>
+      </div>
+      <div class="filter-bar">
+        <select id="hqLogProd" onchange="renderHQLog()"><option value="">ทุกสินค้า</option></select>
+        <select id="hqLogType" onchange="renderHQLog()">
+          <option value="">ทุกกิจกรรม</option><option value="add">รับสินค้า</option><option value="withdraw">เบิก</option>
+          <option value="transfer">โอน</option><option value="adjust">ปรับสต็อก</option><option value="approve">อนุมัติ</option>
+          <option value="reject">ปฏิเสธ</option><option value="edit">แก้ไข</option><option value="cancel">ยกเลิก</option>
+        </select>
+      </div>
+      <div class="filter-bar"><span class="dr-label">วันที่:</span><input type="date" id="hqLogFrom" onchange="renderHQLog()"><span class="dr-label">ถึง</span><input type="date" id="hqLogTo" onchange="renderHQLog()"></div>
+      <div id="hqLogList"></div>
+    </div>
+
+    <div class="page" id="hqPageCost">
+      <div class="section-header">💰 ต้นทุน & COGS</div>
+      <div class="filter-bar">
+        <select id="costBranch" onchange="renderCost()"><option value="">ทุกสาขา</option></select>
+        <select id="costCat" onchange="renderCost()"><option value="">ทุกหมวดหมู่</option></select>
+      </div>
+      <div class="filter-bar"><select id="costProd" onchange="renderCost()"><option value="">ทุกสินค้า</option></select></div>
+      <div class="filter-bar"><span class="dr-label">วันที่รับเข้า:</span><input type="date" id="costFrom" onchange="renderCost()"><span class="dr-label">ถึง</span><input type="date" id="costTo" onchange="renderCost()"></div>
+      <div id="costWrap"></div>
+    </div>
+
+    <div class="page" id="hqPageSettings">
+      <div class="section-header">⚙️ ตั้งค่าระบบ</div>
+      <div class="settings-tabs">
+        <button class="settings-tab active" id="stabBranch" onclick="setSettingsTab('branch')">🏢 สาขา</button>
+        <button class="settings-tab" id="stabProd" onclick="setSettingsTab('prod')">📦 สินค้า/หมวดหมู่</button>
+      </div>
+      <div id="settingsBranchWrap"></div>
+      <div id="settingsProdWrap" style="display:none"></div>
+    </div>
+  </div>
+
+  <nav class="bottom-nav" id="branchNav">
+    <button class="nav-item active" onclick="showPage('pageStock',this);renderStock()"><span class="nav-icon">📦</span>สต็อก</button>
+    <button class="nav-item" onclick="showPage('pageAction',this);resetAction()"><span class="nav-icon">⚡</span>ดำเนินการ</button>
+    <button class="nav-item" onclick="showPage('pageLog',this);renderLog()"><span class="nav-icon">📋</span>ประวัติ</button>
+  </nav>
+
+  <nav class="bottom-nav" id="hqNav" style="display:none">
+    <button class="nav-item active" onclick="showHQPage('hqPageStock',this);renderHQStock()"><span class="nav-icon">📊</span>สต็อก</button>
+    <button class="nav-item" onclick="showHQPage('hqPagePending',this);renderPending()"><span class="nav-icon">⏳</span>อนุมัติ</button>
+    <button class="nav-item" onclick="showHQPage('hqPageLog',this);renderHQLog()"><span class="nav-icon">📋</span>บันทึก</button>
+    <button class="nav-item" onclick="showHQPage('hqPageCost',this);renderCost()"><span class="nav-icon">💰</span>ต้นทุน</button>
+    <button class="nav-item" onclick="showHQPage('hqPageSettings',this);renderSettings()"><span class="nav-icon">⚙️</span>ตั้งค่า</button>
+  </nav>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ─── DATA ──────────────────────────────────────────────────────────────
+let USERS=[
+  {u:'hq',p:'hq123',role:'hq',name:'HQ Admin',branch:null},
+  {u:'branch1',p:'b123',role:'branch',name:'สาขา สุขุมวิท',branch:'B1'},
+  {u:'branch2',p:'b123',role:'branch',name:'สาขา สีลม',branch:'B2'},
+  {u:'branch3',p:'b123',role:'branch',name:'สาขา ทองหล่อ',branch:'B3'},
+  {u:'branch4',p:'b123',role:'branch',name:'สาขา อารีย์',branch:'B4'},
+  {u:'branch5',p:'b123',role:'branch',name:'สาขา เอกมัย',branch:'B5'},
+];
+let BRANCHES=[{id:'B1',name:'สาขา สุขุมวิท'},{id:'B2',name:'สาขา สีลม'},{id:'B3',name:'สาขา ทองหล่อ'},{id:'B4',name:'สาขา อารีย์'},{id:'B5',name:'สาขา เอกมัย'}];
+let CATEGORIES=['ยา','อุปกรณ์','ของใช้'];
+let PRODUCTS=[
+  {name:'โบท็อกซ์ A',category:'ยา'},{name:'ฟิลเลอร์ B',category:'ยา'},{name:'วิตามินซี IV',category:'ยา'},{name:'ครีมชาเฉพาะที่',category:'ยา'},
+  {name:'เข็มฉีดยา',category:'อุปกรณ์'},{name:'ถุงมือยาง',category:'อุปกรณ์'},{name:'แอลกอฮอล์ 70%',category:'ของใช้'},
+];
+let STOCK=[
+  {id:'s1',branch:'B1',product:'โบท็อกซ์ A',category:'ยา',lot:'LOT001',expiry:'2025-03-15',qty:20,cost:850,unit:'ขวด',addedAt:'2026-01-10'},
+  {id:'s2',branch:'B1',product:'โบท็อกซ์ A',category:'ยา',lot:'LOT002',expiry:'2026-09-20',qty:50,cost:870,unit:'ขวด',addedAt:'2026-06-19'},
+  {id:'s3',branch:'B1',product:'ฟิลเลอร์ B',category:'ยา',lot:'LOT010',expiry:'2026-12-01',qty:15,cost:1200,unit:'หลอด',addedAt:'2026-05-01'},
+  {id:'s4',branch:'B1',product:'เข็มฉีดยา',category:'อุปกรณ์',lot:'LOT050',expiry:'2027-06-01',qty:200,cost:5,unit:'ชิ้น',addedAt:'2026-02-15'},
+  {id:'s5',branch:'B1',product:'แอลกอฮอล์ 70%',category:'ของใช้',lot:'LOT100',expiry:'2026-08-01',qty:30,cost:45,unit:'ขวด',addedAt:'2026-03-01'},
+  {id:'s6',branch:'B2',product:'โบท็อกซ์ A',category:'ยา',lot:'LOT003',expiry:'2026-11-10',qty:35,cost:860,unit:'ขวด',addedAt:'2026-04-12'},
+  {id:'s7',branch:'B2',product:'วิตามินซี IV',category:'ยา',lot:'LOT020',expiry:'2025-12-31',qty:10,cost:320,unit:'ขวด',addedAt:'2026-01-20'},
+  {id:'s8',branch:'B2',product:'ถุงมือยาง',category:'อุปกรณ์',lot:'LOT051',expiry:'2028-01-01',qty:500,cost:3,unit:'ชิ้น',addedAt:'2026-02-01'},
+  {id:'s9',branch:'B3',product:'ฟิลเลอร์ B',category:'ยา',lot:'LOT011',expiry:'2026-10-15',qty:8,cost:1220,unit:'หลอด',addedAt:'2026-05-15'},
+  {id:'s10',branch:'B3',product:'ครีมชาเฉพาะที่',category:'ยา',lot:'LOT030',expiry:'2026-07-20',qty:25,cost:180,unit:'หลอด',addedAt:'2026-03-20'},
+  {id:'s11',branch:'B4',product:'โบท็อกซ์ A',category:'ยา',lot:'LOT004',expiry:'2026-08-05',qty:40,cost:855,unit:'ขวด',addedAt:'2026-04-01'},
+  {id:'s12',branch:'B5',product:'วิตามินซี IV',category:'ยา',lot:'LOT021',expiry:'2026-06-30',qty:20,cost:315,unit:'หลอด',addedAt:'2026-02-25'},
+];
+let PENDING=[
+  {id:'p1',type:'transfer',from:'B2',to:'B1',product:'โบท็อกซ์ A',category:'ยา',lot:'LOT003',qty:5,requestBy:'branch2',requestAt:'2026-06-20 09:15:00',note:'ขอเพิ่มเพราะสาขาขาด',lotId:'s6'},
+  {id:'p2',type:'adjust',branch:'B3',product:'ฟิลเลอร์ B',category:'ยา',lot:'LOT011',oldQty:10,newQty:8,requestBy:'branch3',requestAt:'2026-06-21 08:00:00',note:'นับสต็อกจริง',lotId:'s9'},
+  {id:'p3',type:'add',branch:'B5',product:'ถุงมือยาง',category:'อุปกรณ์',lot:'LOT052',expiry:'2027-05-01',qty:100,unit:'ชิ้น',requestBy:'branch5',requestAt:'2026-06-22 14:00:00',note:'รับของใหม่'},
+];
+let LOGS=[
+  {id:'l1',type:'add',branch:'B1',product:'โบท็อกซ์ A',lot:'LOT002',qty:50,by:'branch1',at:'2026-06-19 10:00:00',note:'อนุมัติรับสินค้า',lotId:'s2',cost:870,revert:{deltas:[{lotId:'s2',delta:50}]}},
+  {id:'l2',type:'withdraw',branch:'B1',product:'โบท็อกซ์ A',lot:'LOT001',qty:5,by:'branch1',at:'2026-06-20 11:30:00',note:'ใช้กับลูกค้า',lotId:'s1',revert:{deltas:[{lotId:'s1',delta:-5}]}},
+];
+
+let currentUser=null, wizardState={}, settingsTab='branch', currentDirectType=null;
+
+// ─── UTIL ──────────────────────────────────────────────────────────────
+function nowStr(){const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`}
+function today(){const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`}
+function uid(){return 's'+Date.now()+Math.random().toString(36).slice(2,5)}
+function lid(){return 'l'+Date.now()+Math.random().toString(36).slice(2,5)}
+function branchName(id){return BRANCHES.find(b=>b.id===id)?.name||id}
+function typeLabel(t){return{add:'รับสินค้า',withdraw:'เบิก',transfer:'โอน',adjust:'ปรับสต็อก',approve:'อนุมัติ',reject:'ปฏิเสธ',edit:'แก้ไข',cancel:'ยกเลิก'}[t]||t}
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2800)}
+function expiryBadge(exp){
+  const d=new Date(exp),now=new Date(),diff=(d-now)/864e5;
+  if(diff<0)return`<span class="badge badge-red">หมดอายุแล้ว</span>`;
+  if(diff<90)return`<span class="badge badge-yellow exp-soon">ใกล้หมด ${Math.ceil(diff)}วัน</span>`;
+  return`<span class="badge badge-green">${exp}</span>`;
+}
+
+// ─── AUTH ────────────────────────────────────────────────────────────
+function doLogin(){
+  const u=document.getElementById('loginUser').value.trim();
+  const p=document.getElementById('loginPass').value;
+  const user=USERS.find(x=>x.u===u&&x.p===p);
+  if(!user){document.getElementById('loginError').textContent='ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง';return}
+  currentUser=user;
+  document.getElementById('loginScreen').style.display='none';
+  const app=document.getElementById('app');
+  app.style.display='flex';
+  document.getElementById('topUser').textContent=user.name;
+  refreshDropdowns();
+  if(user.role==='hq'){
+    app.classList.add('hq-mode');
+    document.getElementById('topTitle').textContent='HQ — ระบบจัดการสต็อก';
+    document.getElementById('branchPages').style.display='none';
+    document.getElementById('branchNav').style.display='none';
+    document.getElementById('hqPages').style.display='block';
+    document.getElementById('hqNav').style.display='flex';
+    renderHQStock();
+  } else {
+    app.classList.remove('hq-mode');
+    document.getElementById('topTitle').textContent='คลินิกสต็อก';
+    document.getElementById('hqPages').style.display='none';
+    document.getElementById('hqNav').style.display='none';
+    document.getElementById('branchPages').style.display='block';
+    document.getElementById('branchNav').style.display='flex';
+    renderStock();
+  }
+}
+function doLogout(){
+  currentUser=null;
+  document.getElementById('app').style.display='none';
+  document.getElementById('app').classList.remove('hq-mode');
+  document.getElementById('loginScreen').style.display='flex';
+  document.getElementById('loginUser').value='';document.getElementById('loginPass').value='';
+  document.getElementById('loginError').textContent='';
+}
+document.getElementById('loginPass').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin()});
+
+// ─── NAV ────────────────────────────────────────────────────────────
+function showPage(id,btn){
+  document.querySelectorAll('#branchPages .page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('#branchNav .nav-item').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+function showHQPage(id,btn){
+  document.querySelectorAll('#hqPages .page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('#hqNav .nav-item').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// ─── DROPDOWN REFRESH (for pending/log/cost filters) ──────────────
+function refreshDropdowns(){
+  const catOpts=CATEGORIES.map(c=>`<option value="${c}">${c}</option>`).join('');
+  const prodOpts=PRODUCTS.map(p=>`<option value="${p.name}">${p.name}</option>`).join('');
+  const branchOpts=BRANCHES.map(b=>`<option value="${b.id}">${b.name}</option>`).join('');
+  ['pendCat','hqLogCat','costCat'].forEach(id=>{const el=document.getElementById(id);if(!el)return;const cur=el.value;el.innerHTML=`<option value="">ทุกหมวดหมู่</option>`+catOpts;el.value=cur;});
+  ['pendProd','hqLogProd','costProd'].forEach(id=>{const el=document.getElementById(id);if(!el)return;const cur=el.value;el.innerHTML=`<option value="">ทุกสินค้า</option>`+prodOpts;el.value=cur;});
+  ['pendBranch','hqLogBranch','costBranch'].forEach(id=>{const el=document.getElementById(id);if(!el)return;const cur=el.value;el.innerHTML=`<option value="">ทุกสาขา</option>`+branchOpts;el.value=cur;});
+}
+
+// ─── BRANCH STOCK (column-header filters) ─────────────────────────
+function renderStock(){
+  const branch=currentUser.branch;
+  const wrap=document.getElementById('stockTableWrap');
+  const prods=[...new Set(STOCK.filter(s=>s.branch===branch).map(s=>s.product))];
+  const cats=[...new Set(STOCK.filter(s=>s.branch===branch).map(s=>s.category))];
+  wrap.innerHTML=`<div class="tbl-wrap"><table><thead><tr>
+    <th>สินค้า<div class="th-filter"><select id="fltProduct" onchange="renderStockBody()"><option value="">ทั้งหมด</option>${prods.map(p=>`<option value="${p}">${p}</option>`).join('')}</select></div></th>
+    <th>หมวด<div class="th-filter"><select id="fltCategory" onchange="renderStockBody()"><option value="">ทั้งหมด</option>${cats.map(c=>`<option value="${c}">${c}</option>`).join('')}</select></div></th>
+    <th>Lot<div class="th-filter"><input type="text" id="fltLot" placeholder="ค้นหา" oninput="renderStockBody()"></div></th>
+    <th>วันหมดอายุ<div class="th-filter range2"><input type="date" id="fltExpFrom" onchange="renderStockBody()"><input type="date" id="fltExpTo" onchange="renderStockBody()"></div></th>
+    <th>จำนวน<div class="th-filter range2"><input type="number" id="fltQtyMin" placeholder="ต่ำ" oninput="renderStockBody()"><input type="number" id="fltQtyMax" placeholder="สูง" oninput="renderStockBody()"></div></th>
+    <th>หน่วย</th>
+  </tr></thead><tbody id="stockBody"></tbody></table></div>`;
+  renderStockBody();
+}
+function renderStockBody(){
+  const branch=currentUser.branch;
+  const search=(document.getElementById('brSearchTop').value||'').toLowerCase();
+  const prod=document.getElementById('fltProduct').value, cat=document.getElementById('fltCategory').value;
+  const lot=(document.getElementById('fltLot').value||'').toLowerCase();
+  const expFrom=document.getElementById('fltExpFrom').value, expTo=document.getElementById('fltExpTo').value;
+  const qtyMin=document.getElementById('fltQtyMin').value, qtyMax=document.getElementById('fltQtyMax').value;
+  let rows=STOCK.filter(s=>s.branch===branch);
+  if(search)rows=rows.filter(s=>s.product.toLowerCase().includes(search)||s.lot.toLowerCase().includes(search));
+  if(prod)rows=rows.filter(s=>s.product===prod);
+  if(cat)rows=rows.filter(s=>s.category===cat);
+  if(lot)rows=rows.filter(s=>s.lot.toLowerCase().includes(lot));
+  if(expFrom)rows=rows.filter(s=>s.expiry>=expFrom);
+  if(expTo)rows=rows.filter(s=>s.expiry<=expTo);
+  if(qtyMin)rows=rows.filter(s=>s.qty>=parseFloat(qtyMin));
+  if(qtyMax)rows=rows.filter(s=>s.qty<=parseFloat(qtyMax));
+  const tbody=document.getElementById('stockBody');
+  tbody.innerHTML=rows.length?rows.map(r=>`<tr><td><b>${r.product}</b></td><td>${r.category}</td><td>${r.lot}</td><td>${expiryBadge(r.expiry)}</td><td><b>${r.qty}</b></td><td>${r.unit}</td></tr>`).join('')
+    : `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:20px">ไม่พบสินค้า</td></tr>`;
+}
+
+// ─── WIZARD (branch) ───────────────────────────────────────────────
+function resetAction(){document.getElementById('actionHome').style.display='block';document.getElementById('wizardArea').style.display='none';wizardState={}}
+function startWizard(type){
+  wizardState={type};
+  document.getElementById('actionHome').style.display='none';
+  document.getElementById('wizardArea').style.display='block';
+  if(type==='add')wizardAdd(); else if(type==='withdraw')wizardWithdraw1(); else if(type==='transfer')wizardTransfer1(); else if(type==='adjust')wizardAdjust1();
+}
+function wizardAdd(){
+  document.getElementById('wizardArea').innerHTML=`<div class="wizard-step">
+    <div class="wizard-title">➕ รับสินค้าเข้า</div><div class="wizard-sub">คำขอจะถูกส่งให้ HQ อนุมัติก่อนเข้าสต็อกจริง</div>
+    <div class="field"><label>ชื่อสินค้า</label><select id="wProd" onchange="document.getElementById('wCat').value=(PRODUCTS.find(p=>p.name===this.value)||{}).category||''">
+      <option value="">-- เลือกสินค้า --</option>${PRODUCTS.map(p=>`<option value="${p.name}">${p.name}</option>`).join('')}</select></div>
+    <div class="field"><label>หมวดหมู่</label><input id="wCat" disabled placeholder="เลือกสินค้าก่อน"></div>
+    <div class="field"><label>เลข Lot</label><input id="wLot" placeholder="เช่น LOT001"></div>
+    <div class="field"><label>วันหมดอายุ</label><input type="date" id="wExp"></div>
+    <div class="field"><label>จำนวน</label><input type="number" id="wQty" placeholder="0" min="1"></div>
+    <div class="field"><label>หน่วย</label><input id="wUnit" placeholder="เช่น ขวด, ชิ้น"></div>
+    <div class="field"><label>หมายเหตุ</label><input id="wNote" placeholder="ไม่บังคับ"></div>
+    <button class="btn btn-success" onclick="confirmAdd()">📤 ส่งคำขอรับสินค้า</button>
+    <button class="btn btn-ghost" style="margin-top:8px" onclick="resetAction()">ยกเลิก</button></div>`;
+}
+function confirmAdd(){
+  const prod=document.getElementById('wProd').value,cat=document.getElementById('wCat').value,lot=document.getElementById('wLot').value.trim();
+  const exp=document.getElementById('wExp').value,qty=parseInt(document.getElementById('wQty').value);
+  const unit=document.getElementById('wUnit').value.trim()||'ชิ้น',note=document.getElementById('wNote').value.trim();
+  if(!prod||!lot||!exp||!qty){toast('⚠️ กรุณากรอกข้อมูลให้ครบ');return}
+  PENDING.push({id:'p'+Date.now(),type:'add',branch:currentUser.branch,product:prod,category:cat,lot,expiry:exp,qty,unit,requestBy:currentUser.u,requestAt:nowStr(),note:note||'รับสินค้าใหม่'});
+  toast('📤 ส่งคำขอรับสินค้าแล้ว รอ HQ อนุมัติ');resetAction();
+}
+function wizardWithdraw1(){
+  const branch=currentUser.branch;
+  const prods=[...new Set(STOCK.filter(s=>s.branch===branch&&s.qty>0).map(s=>s.product))];
+  document.getElementById('wizardArea').innerHTML=`<div class="wizard-step"><div class="wizard-title">🔽 เบิกสินค้า</div><div class="wizard-sub">เลือกสินค้าที่ต้องการเบิก</div>
+    ${prods.map(p=>`<button class="big-btn" onclick="wizardWithdraw2('${p}')"><span class="big-icon">📦</span><div><div class="big-label">${p}</div></div></button>`).join('')}
+    <button class="btn btn-ghost" style="margin-top:8px" onclick="resetAction()">ยกเลิก</button></div>`;
+}
+function wizardWithdraw2(prod){
+  wizardState.product=prod;
+  const branch=currentUser.branch;
+  const lots=STOCK.filter(s=>s.branch===branch&&s.product===prod&&s.qty>0).sort((a,b)=>new Date(a.expiry)-new Date(b.expiry));
+  document.getElementById('wizardArea').innerHTML=`<div class="wizard-step"><div class="wizard-title">🔽 เลือก Lot — ${prod}</div><div class="wizard-sub">แนะนำให้เบิกตาม Lot ที่ใกล้หมดก่อน (FEFO)</div>
+    ${lots.map((l,i)=>`<div class="lot-item${i===0?' selected':''}" onclick="selectLot('${l.id}',this)"><div class="lot-name">Lot: ${l.lot} ${i===0?'<span class="badge badge-yellow">แนะนำ</span>':''}</div><div class="lot-detail">วันหมดอายุ: ${l.expiry} | คงเหลือ: ${l.qty} ${l.unit}</div></div>`).join('')}
+    <div class="field" style="margin-top:12px"><label>จำนวนที่ต้องการเบิก</label><input type="number" id="wQty2" placeholder="0" min="1"></div>
+    <div class="field"><label>หมายเหตุ</label><input id="wNote2" placeholder="ไม่บังคับ"></div>
+    <button class="btn btn-warning" onclick="confirmWithdraw()">✅ ยืนยันเบิก</button>
+    <button class="btn btn-ghost" style="margin-top:8px" onclick="wizardWithdraw1()">← ย้อนกลับ</button></div>`;
+  wizardState.lotId=lots[0]?.id;
+}
+function selectLot(id,el){document.querySelectorAll('.lot-item').forEach(e=>e.classList.remove('selected'));el.classList.add('selected');wizardState.lotId=id;}
+function confirmWithdraw(){
+  const qty=parseInt(document.getElementById('wQty2').value),note=document.getElementById('wNote2').value.trim();
+  const lot=STOCK.find(s=>s.id===wizardState.lotId);
+  if(!lot||!qty||qty<1){toast('⚠️ กรอกจำนวนให้ถูกต้อง');return}
+  if(qty>lot.qty){toast(`⚠️ สต็อกไม่พอ มีแค่ ${lot.qty} ${lot.unit}`);return}
+  lot.qty-=qty;
+  LOGS.push({id:lid(),type:'withdraw',branch:currentUser.branch,product:lot.product,lot:lot.lot,qty,by:currentUser.u,at:nowStr(),note:note||'เบิกใช้',lotId:lot.id,revert:{deltas:[{lotId:lot.id,delta:-qty}]}});
+  toast('✅ เบิกสินค้าเรียบร้อย!');resetAction();renderStock();
+}
+function wizardTransfer1(){
+  const branch=currentUser.branch;
+  const prods=[...new Set(STOCK.filter(s=>s.branch===branch&&s.qty>0).map(s=>s.product))];
+  document.getElementById('wizardArea').innerHTML=`<div class="wizard-step"><div class="wizard-title">🔄 โอนสินค้า</div><div class="wizard-sub">เลือกสินค้าที่ต้องการโอน</div>
+    ${prods.map(p=>`<button class="big-btn" onclick="wizardTransfer2('${p}')"><span class="big-icon">📦</span><div><div class="big-label">${p}</div></div></button>`).join('')}
+    <button class="btn btn-ghost" style="margin-top:8px" onclick="resetAction()">ยกเลิก</button></div>`;
+}
+function wizardTransfer2(prod){
+  wizardState.product=prod;
+  const branch=currentUser.branch;
+  const lots=STOCK.filter(s=>s.branch===branch&&s.product===prod&&s.qty>0).sort((a,b)=>new Date(a.expiry)-new Date(b.expiry));
+  const otherBranches=BRANCHES.filter(b=>b.id!==branch);
+  document.getElementById('wizardArea').innerHTML=`<div class="wizard-step"><div class="wizard-title">🔄 โอน — ${prod}</div><div class="wizard-sub">เลือก Lot และปลายทาง</div>
+    ${lots.map((l,i)=>`<div class="lot-item${i===0?' selected':''}" onclick="selectLot('${l.id}',this)"><div class="lot-name">Lot: ${l.lot}</div><div class="lot-detail">วันหมดอายุ: ${l.expiry} | คงเหลือ: ${l.qty} ${l.unit}</div></div>`).join('')}
+    <div class="field" style="margin-top:12px"><label>โอนไปสาขา</label><select id="wToBranch">${otherBranches.map(b=>`<option value="${b.id}">${b.name}</option>`).join('')}</select></div>
+    <div class="field"><label>จำนวน</label><input type="number" id="wQtyT" placeholder="0" min="1"></div>
+    <div class="field"><label>หมายเหตุ</label><input id="wNoteT" placeholder="ไม่บังคับ"></div>
+    <button class="btn btn-primary" onclick="confirmTransfer()">📤 ส่งคำขอโอน (รอ HQ)</button>
+    <button class="btn btn-ghost" style="margin-top:8px" onclick="wizardTransfer1()">← ย้อนกลับ</button></div>`;
+  wizardState.lotId=lots[0]?.id;
+}
+function confirmTransfer(){
+  const qty=parseInt(document.getElementById('wQtyT').value),to=document.getElementById('wToBranch').value,note=document.getElementById('wNoteT').value.trim();
+  const lot=STOCK.find(s=>s.id===wizardState.lotId);
+  if(!lot||!qty||qty<1){toast('⚠️ กรอกจำนวนให้ถูกต้อง');return}
+  if(qty>lot.qty){toast(`⚠️ สต็อกไม่พอ`);return}
+  PENDING.push({id:'p'+Date.now(),type:'transfer',from:currentUser.branch,to,product:lot.product,category:lot.category,lot:lot.lot,qty,requestBy:currentUser.u,requestAt:nowStr(),note:note||'ขอโอน',lotId:lot.id});
+  toast('📤 ส่งคำขอโอนแล้ว รอ HQ อนุมัติ');resetAction();
+}
+function wizardAdjust1(){
+  const branch=currentUser.branch;
+  const lots=STOCK.filter(s=>s.branch===branch);
+  document.getElementById('wizardArea').innerHTML=`<div class="wizard-step"><div class="wizard-title">⚙️ ปรับสต็อก</div><div class="wizard-sub">เลือกสินค้าที่ต้องการปรับ</div>
+    ${lots.map(l=>`<div class="lot-item" onclick="wizardAdjust2('${l.id}',this)"><div class="lot-name">${l.product} — Lot: ${l.lot}</div><div class="lot-detail">จำนวนปัจจุบัน: ${l.qty} ${l.unit} | หมดอายุ: ${l.expiry}</div></div>`).join('')}
+    <button class="btn btn-ghost" style="margin-top:8px" onclick="resetAction()">ยกเลิก</button></div>`;
+}
+function wizardAdjust2(lotId,el){
+  document.querySelectorAll('.lot-item').forEach(e=>e.classList.remove('selected'));el.classList.add('selected');
+  wizardState.lotId=lotId;const lot=STOCK.find(s=>s.id===lotId);
+  document.getElementById('wizardArea').innerHTML=`<div class="wizard-step"><div class="wizard-title">⚙️ ปรับ: ${lot.product}</div><div class="wizard-sub">Lot: ${lot.lot} | ปัจจุบัน: ${lot.qty} ${lot.unit}</div>
+    <div class="field"><label>จำนวนที่ถูกต้อง (ใหม่)</label><input type="number" id="wNewQty" placeholder="${lot.qty}" min="0"></div>
+    <div class="field"><label>เหตุผล (บังคับ)</label><input id="wAdjNote" placeholder="เช่น นับสต็อกจริง"></div>
+    <button class="btn btn-warning" onclick="confirmAdjust(${lot.qty})">📋 ส่งคำขอปรับ (รอ HQ)</button>
+    <button class="btn btn-ghost" style="margin-top:8px" onclick="wizardAdjust1()">← ย้อนกลับ</button></div>`;
+}
+function confirmAdjust(oldQty){
+  const newQty=parseInt(document.getElementById('wNewQty').value),note=document.getElementById('wAdjNote').value.trim();
+  const lot=STOCK.find(s=>s.id===wizardState.lotId);
+  if(isNaN(newQty)||newQty<0){toast('⚠️ กรอกจำนวนให้ถูกต้อง');return}
+  if(!note){toast('⚠️ กรุณากรอกเหตุผล');return}
+  PENDING.push({id:'p'+Date.now(),type:'adjust',branch:currentUser.branch,product:lot.product,category:lot.category,lot:lot.lot,oldQty,newQty,requestBy:currentUser.u,requestAt:nowStr(),note,lotId:lot.id});
+  toast('📋 ส่งคำขอปรับแล้ว รอ HQ อนุมัติ');resetAction();
+}
+
+// ─── BRANCH LOG (plain rows) ────────────────────────────────────────
+function renderLog(){
+  const branch=currentUser.branch;
+  const type=document.getElementById('brLogType').value,from=document.getElementById('brLogFrom').value,to=document.getElementById('brLogTo').value;
+  let logs=LOGS.filter(l=>l.branch===branch);
+  let pend=PENDING.filter(p=>p.branch===branch||p.from===branch).map(p=>({type:p.type,product:p.product,lot:p.lot||'-',qty:p.qty||p.newQty||0,by:p.requestBy,at:p.requestAt,note:'⏳ รออนุมัติ: '+p.note}));
+  let all=[...logs,...pend];
+  if(type)all=all.filter(l=>l.type===type);
+  if(from)all=all.filter(l=>l.at.slice(0,10)>=from);
+  if(to)all=all.filter(l=>l.at.slice(0,10)<=to);
+  all.sort((a,b)=>b.at.localeCompare(a.at));
+  const wrap=document.getElementById('logList');
+  if(!all.length){wrap.innerHTML='<div class="card" style="text-align:center;color:var(--muted);padding:24px">ยังไม่มีกิจกรรม</div>';return}
+  wrap.innerHTML=`<div class="tbl-wrap"><table><thead><tr><th>วันที่</th><th>ประเภท</th><th>สินค้า</th><th>Lot</th><th>จำนวน</th><th>โดย</th><th>หมายเหตุ</th></tr></thead><tbody>
+    ${all.map(l=>`<tr><td style="white-space:nowrap">${l.at}</td><td>${typeLabel(l.type)}</td><td>${l.product}</td><td>${l.lot}</td><td>${l.qty}</td><td>${l.by}</td><td>${l.note||''}</td></tr>`).join('')}
+  </tbody></table></div>`;
+}
+
+// ─── HQ STOCK (column-header filters) ──────────────────────────────
+function renderHQStock(){
+  const wrap=document.getElementById('hqStockWrap');
+  const prods=[...new Set(STOCK.map(s=>s.product))],cats=[...new Set(STOCK.map(s=>s.category))];
+  wrap.innerHTML=`<div class="tbl-wrap"><table><thead><tr>
+    <th>สาขา<div class="th-filter"><select id="fltBranch" onchange="renderHQStockBody()"><option value="">ทั้งหมด</option>${BRANCHES.map(b=>`<option value="${b.id}">${b.name}</option>`).join('')}</select></div></th>
+    <th>สินค้า<div class="th-filter"><select id="fltHQProduct" onchange="renderHQStockBody()"><option value="">ทั้งหมด</option>${prods.map(p=>`<option value="${p}">${p}</option>`).join('')}</select></div></th>
+    <th>หมวด<div class="th-filter"><select id="fltHQCategory" onchange="renderHQStockBody()"><option value="">ทั้งหมด</option>${cats.map(c=>`<option value="${c}">${c}</option>`).join('')}</select></div></th>
+    <th>Lot<div class="th-filter"><input type="text" id="fltHQLot" placeholder="ค้นหา" oninput="renderHQStockBody()"></div></th>
+    <th>หมดอายุ<div class="th-filter range2"><input type="date" id="fltHQExpFrom" onchange="renderHQStockBody()"><input type="date" id="fltHQExpTo" onchange="renderHQStockBody()"></div></th>
+    <th>จำนวน<div class="th-filter range2"><input type="number" id="fltHQQtyMin" placeholder="ต่ำ" oninput="renderHQStockBody()"><input type="number" id="fltHQQtyMax" placeholder="สูง" oninput="renderHQStockBody()"></div></th>
+    <th>หน่วย</th>
+    <th>ต้นทุน/หน่วย<div class="th-filter range2"><input type="number" id="fltHQCostMin" placeholder="ต่ำ" oninput="renderHQStockBody()"><input type="number" id="fltHQCostMax" placeholder="สูง" oninput="renderHQStockBody()"></div></th>
+    <th>มูลค่ารวม</th>
+  </tr></thead><tbody id="hqStockBody"></tbody></table></div>
+  <button class="btn btn-outline btn-sm" style="margin-top:10px" onclick="exportCSV()">📥 ดาวน์โหลด CSV</button>`;
+  renderHQStockBody();
+}
+function renderHQStockBody(){
+  const search=(document.getElementById('hqSearchTop').value||'').toLowerCase();
+  const branch=document.getElementById('fltBranch').value,prod=document.getElementById('fltHQProduct').value,cat=document.getElementById('fltHQCategory').value;
+  const lot=(document.getElementById('fltHQLot').value||'').toLowerCase();
+  const expFrom=document.getElementById('fltHQExpFrom').value,expTo=document.getElementById('fltHQExpTo').value;
+  const qtyMin=document.getElementById('fltHQQtyMin').value,qtyMax=document.getElementById('fltHQQtyMax').value;
+  const costMin=document.getElementById('fltHQCostMin').value,costMax=document.getElementById('fltHQCostMax').value;
+  let rows=STOCK.slice();
+  if(search)rows=rows.filter(s=>s.product.toLowerCase().includes(search)||s.lot.toLowerCase().includes(search)||branchName(s.branch).toLowerCase().includes(search));
+  if(branch)rows=rows.filter(s=>s.branch===branch);
+  if(prod)rows=rows.filter(s=>s.product===prod);
+  if(cat)rows=rows.filter(s=>s.category===cat);
+  if(lot)rows=rows.filter(s=>s.lot.toLowerCase().includes(lot));
+  if(expFrom)rows=rows.filter(s=>s.expiry>=expFrom);
+  if(expTo)rows=rows.filter(s=>s.expiry<=expTo);
+  if(qtyMin)rows=rows.filter(s=>s.qty>=parseFloat(qtyMin));
+  if(qtyMax)rows=rows.filter(s=>s.qty<=parseFloat(qtyMax));
+  if(costMin)rows=rows.filter(s=>s.cost>=parseFloat(costMin));
+  if(costMax)rows=rows.filter(s=>s.cost<=parseFloat(costMax));
+  const tbody=document.getElementById('hqStockBody');
+  tbody.innerHTML=rows.length?rows.map(r=>`<tr>
+    <td>${branchName(r.branch)}</td><td><b>${r.product}</b></td><td>${r.category}</td><td>${r.lot}</td>
+    <td>${expiryBadge(r.expiry)}</td>
+    <td><span class="editable" onclick="inlineEdit('${r.id}','qty',this)">${r.qty}</span></td>
+    <td>${r.unit}</td>
+    <td><span class="editable" onclick="inlineEdit('${r.id}','cost',this)">${r.cost>0?r.cost.toLocaleString():'—'}</span></td>
+    <td>${r.cost>0?(r.cost*r.qty).toLocaleString()+' ฿':'—'}</td>
+  </tr>`).join('') : `<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:20px">ไม่พบสินค้า</td></tr>`;
+}
+function inlineEdit(id,field,el){
+  const cur=el.textContent.replace(/[^0-9.]/g,'');
+  el.innerHTML=`<input class="inline-input" type="number" value="${cur}" onblur="saveInline('${id}','${field}',this)" onkeydown="if(event.key==='Enter')this.blur()" autofocus>`;
+  el.querySelector('input').focus();
+}
+function saveInline(id,field,inp){
+  const val=parseFloat(inp.value);
+  const stock=STOCK.find(s=>s.id===id);
+  if(!stock||isNaN(val)){renderHQStockBody();return}
+  const old=stock[field];stock[field]=val;
+  LOGS.push({id:lid(),type:'edit',branch:stock.branch,product:stock.product,lot:stock.lot,qty:val,by:currentUser.u,at:nowStr(),note:`แก้ไข ${field} จาก ${old} → ${val}`,lotId:stock.id});
+  toast('✅ บันทึกแล้ว');renderHQStockBody();
+}
+function exportCSV(){
+  const headers=['สาขา','สินค้า','หมวด','Lot','วันหมดอายุ','จำนวน','หน่วย','ต้นทุน/หน่วย','มูลค่ารวม'];
+  const csv=[headers.join(','),...STOCK.map(r=>[branchName(r.branch),r.product,r.category,r.lot,r.expiry,r.qty,r.unit,r.cost,r.cost*r.qty].join(','))].join('\n');
+  const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,\uFEFF'+encodeURIComponent(csv);a.download='stock_export.csv';a.click();
+}
+
+// ─── STOCK LOT HELPER (used by add flows) ──────────────────────────
+function addStockLot(branch,prod,cat,lot,exp,qty,unit,cost,note,by){
+  let existing=STOCK.find(s=>s.branch===branch&&s.product===prod&&s.lot===lot);
+  let lotId;
+  if(existing){existing.qty+=qty;if(cost>0)existing.cost=cost;lotId=existing.id;}
+  else{lotId=uid();STOCK.push({id:lotId,branch,product:prod,category:cat,lot,expiry:exp,qty,cost,unit,addedAt:today()});}
+  LOGS.push({id:lid(),type:'add',branch,product:prod,lot,qty,by,at:nowStr(),note,lotId,cost,revert:{deltas:[{lotId,delta:qty}]}});
+  return lotId;
+}
+
+// ─── HQ DIRECT ACTIONS (add / withdraw / transfer / adjust) ───────
+function toggleDirectAction(type){
+  const box=document.getElementById('hqDirectForm');
+  if(currentDirectType===type){box.style.display='none';currentDirectType=null;return;}
+  currentDirectType=type;box.style.display='block';
+  if(type==='add')renderDirectAddForm();
+  else if(type==='withdraw')renderDirectWithdrawForm();
+  else if(type==='transfer')renderDirectTransferForm();
+  else if(type==='adjust')renderDirectAdjustForm();
+}
+function rebuildProductSelect(prefix,branchId,allowZero){
+  const sel=document.getElementById(prefix+'Product');if(!sel)return;
+  const pool=STOCK.filter(s=>s.branch===branchId&&(allowZero||s.qty>0));
+  const prods=[...new Set(pool.map(s=>s.product))];
+  sel.innerHTML=prods.length?prods.map(p=>`<option value="${p}">${p}</option>`).join(''):`<option value="">-- ไม่มีสินค้า --</option>`;
+  rebuildLotSelect(prefix,branchId,sel.value,allowZero);
+}
+function rebuildLotSelect(prefix,branchId,product,allowZero){
+  const sel=document.getElementById(prefix+'Lot');if(!sel)return;
+  const lots=STOCK.filter(s=>s.branch===branchId&&s.product===product&&(allowZero||s.qty>0)).sort((a,b)=>new Date(a.expiry)-new Date(b.expiry));
+  sel.innerHTML=lots.length?lots.map(l=>`<option value="${l.id}">Lot ${l.lot} | หมดอายุ ${l.expiry} | คงเหลือ ${l.qty} ${l.unit}</option>`).join(''):`<option value="">-- ไม่มี Lot --</option>`;
+}
+function rebuildToBranchSelect(fromId){
+  const sel=document.getElementById('hqTRToBranch');if(!sel)return;
+  sel.innerHTML=BRANCHES.filter(b=>b.id!==fromId).map(b=>`<option value="${b.id}">${b.name}</option>`).join('');
+}
+function renderDirectAddForm(){
+  const box=document.getElementById('hqDirectForm');
+  box.innerHTML=`<div class="card"><div class="card-title">➕ เพิ่มสต็อกเอง (อนุมัติทันที)</div>
+    <div class="field"><label>สาขา</label><select id="daBranch">${BRANCHES.map(b=>`<option value="${b.id}">${b.name}</option>`).join('')}</select></div>
+    <div class="field"><label>สินค้า</label><select id="daProd" onchange="document.getElementById('daCat').value=(PRODUCTS.find(p=>p.name===this.value)||{}).category||''">
+      <option value="">-- เลือกสินค้า --</option>${PRODUCTS.map(p=>`<option value="${p.name}">${p.name}</option>`).join('')}</select></div>
+    <div class="field"><label>หมวดหมู่</label><input id="daCat" disabled></div>
+    <div class="field"><label>เลข Lot</label><input id="daLot" placeholder="เช่น LOT001"></div>
+    <div class="field"><label>วันหมดอายุ</label><input type="date" id="daExp"></div>
+    <div class="field"><label>จำนวน</label><input type="number" id="daQty" min="1"></div>
+    <div class="field"><label>หน่วย</label><input id="daUnit" placeholder="เช่น ขวด"></div>
+    <div class="field"><label>ต้นทุน/หน่วย (ไม่บังคับ)</label><input type="number" id="daCost" placeholder="0"></div>
+    <button class="btn btn-success" onclick="confirmDirectAdd()">✅ เพิ่มเข้าสต็อกทันที</button>
+    <button class="btn btn-ghost" style="margin-top:8px" onclick="toggleDirectAction('add')">ยกเลิก</button></div>`;
+}
+function confirmDirectAdd(){
+  const branch=document.getElementById('daBranch').value,prod=document.getElementById('daProd').value,cat=document.getElementById('daCat').value;
+  const lot=document.getElementById('daLot').value.trim(),exp=document.getElementById('daExp').value,qty=parseInt(document.getElementById('daQty').value);
+  const unit=document.getElementById('daUnit').value.trim()||'ชิ้น',cost=parseFloat(document.getElementById('daCost').value)||0;
+  if(!prod||!lot||!exp||!qty){toast('⚠️ กรอกข้อมูลให้ครบ');return}
+  addStockLot(branch,prod,cat,lot,exp,qty,unit,cost,'HQ เพิ่มเอง',currentUser.u);
+  toast('✅ เพิ่มสต็อกเรียบร้อย');toggleDirectAction('add');renderPending();renderHQStock();
+}
+function renderDirectWithdrawForm(){
+  const box=document.getElementById('hqDirectForm');
+  box.innerHTML=`<div class="card"><div class="card-title">🔽 เบิกสต็อกเอง (HQ)</div>
+    <div class="field"><label>สาขา</label><select id="hqWDBranch" onchange="rebuildProductSelect('hqWD',this.value)">${BRANCHES.map(b=>`<option value="${b.id}">${b.name}</option>`).join('')}</select></div>
+    <div class="field"><label>สินค้า</label><select id="hqWDProduct" onchange="rebuildLotSelect('hqWD',document.getElementById('hqWDBranch').value,this.value)"></select></div>
+    <div class="field"><label>Lot</label><select id="hqWDLot"></select></div>
+    <div class="field"><label>จำนวนที่เบิก</label><input type="number" id="hqWDQty" min="1"></div>
+    <div class="field"><label>หมายเหตุ</label><input id="hqWDNote" placeholder="ไม่บังคับ"></div>
+    <button class="btn btn-warning" onclick="hqConfirmWithdraw()">✅ ยืนยันเบิก</button>
+    <button class="btn btn-ghost" style="margin-top:8px" onclick="toggleDirectAction('withdraw')">ยกเลิก</button></div>`;
+  rebuildProductSelect('hqWD',BRANCHES[0]?.id);
+}
+function hqConfirmWithdraw(){
+  const branch=document.getElementById('hqWDBranch').value,lotId=document.getElementById('hqWDLot').value;
+  const qty=parseInt(document.getElementById('hqWDQty').value),note=document.getElementById('hqWDNote').value.trim();
+  const lot=STOCK.find(s=>s.id===lotId);
+  if(!lot||!qty||qty<1){toast('⚠️ กรอกข้อมูลให้ครบ');return}
+  if(qty>lot.qty){toast('⚠️ สต็อกไม่พอ');return}
+  lot.qty-=qty;
+  LOGS.push({id:lid(),type:'withdraw',branch,product:lot.product,lot:lot.lot,qty,by:currentUser.u,at:nowStr(),note:note||'HQ เบิกเอง',lotId:lot.id,revert:{deltas:[{lotId:lot.id,delta:-qty}]}});
+  toast('✅ เบิกสินค้าเรียบร้อย');toggleDirectAction('withdraw');renderHQStock();
+}
+function renderDirectTransferForm(){
+  const box=document.getElementById('hqDirectForm');
+  box.innerHTML=`<div class="card"><div class="card-title">🔄 โอนสต็อกเอง (HQ)</div>
+    <div class="field"><label>จากสาขา</label><select id="hqTRFromBranch" onchange="rebuildProductSelect('hqTR',this.value);rebuildToBranchSelect(this.value)">${BRANCHES.map(b=>`<option value="${b.id}">${b.name}</option>`).join('')}</select></div>
+    <div class="field"><label>สินค้า</label><select id="hqTRProduct" onchange="rebuildLotSelect('hqTR',document.getElementById('hqTRFromBranch').value,this.value)"></select></div>
+    <div class="field"><label>Lot</label><select id="hqTRLot"></select></div>
+    <div class="field"><label>ไปสาขา</label><select id="hqTRToBranch"></select></div>
+    <div class="field"><label>จำนวน</label><input type="number" id="hqTRQty" min="1"></div>
+    <div class="field"><label>หมายเหตุ</label><input id="hqTRNote" placeholder="ไม่บังคับ"></div>
+    <button class="btn btn-primary" onclick="hqConfirmTransfer()">✅ ยืนยันโอน</button>
+    <button class="btn btn-ghost" style="margin-top:8px" onclick="toggleDirectAction('transfer')">ยกเลิก</button></div>`;
+  rebuildProductSelect('hqTR',BRANCHES[0]?.id);rebuildToBranchSelect(BRANCHES[0]?.id);
+}
+function hqConfirmTransfer(){
+  const from=document.getElementById('hqTRFromBranch').value,to=document.getElementById('hqTRToBranch').value;
+  const lotId=document.getElementById('hqTRLot').value,qty=parseInt(document.getElementById('hqTRQty').value),note=document.getElementById('hqTRNote').value.trim();
+  const lot=STOCK.find(s=>s.id===lotId);
+  if(!lot||!qty||qty<1||!to){toast('⚠️ กรอกข้อมูลให้ครบ');return}
+  if(qty>lot.qty){toast('⚠️ สต็อกไม่พอ');return}
+  lot.qty-=qty;
+  let destLot=STOCK.find(s=>s.branch===to&&s.product===lot.product&&s.lot===lot.lot);
+  let toLotId;
+  if(destLot){destLot.qty+=qty;toLotId=destLot.id;}
+  else{toLotId=uid();STOCK.push({id:toLotId,branch:to,product:lot.product,category:lot.category,lot:lot.lot,expiry:lot.expiry,qty,cost:lot.cost,unit:lot.unit,addedAt:today()});}
+  LOGS.push({id:lid(),type:'transfer',branch:from,product:lot.product,lot:lot.lot,qty,by:currentUser.u,at:nowStr(),note:note||`HQ โอนเอง → ${branchName(to)}`,revert:{deltas:[{lotId:lot.id,delta:-qty},{lotId:toLotId,delta:qty}]}});
+  toast('✅ โอนสินค้าเรียบร้อย');toggleDirectAction('transfer');renderHQStock();
+}
+function renderDirectAdjustForm(){
+  const box=document.getElementById('hqDirectForm');
+  box.innerHTML=`<div class="card"><div class="card-title">⚙️ ปรับสต็อกเอง (HQ)</div>
+    <div class="field"><label>สาขา</label><select id="hqADJBranch" onchange="rebuildProductSelect('hqADJ',this.value,true)">${BRANCHES.map(b=>`<option value="${b.id}">${b.name}</option>`).join('')}</select></div>
+    <div class="field"><label>สินค้า</label><select id="hqADJProduct" onchange="rebuildLotSelect('hqADJ',document.getElementById('hqADJBranch').value,this.value,true)"></select></div>
+    <div class="field"><label>Lot</label><select id="hqADJLot"></select></div>
+    <div class="field"><label>จำนวนใหม่</label><input type="number" id="hqADJNewQty" min="0"></div>
+    <div class="field"><label>เหตุผล (บังคับ)</label><input id="hqADJNote" placeholder="เช่น นับสต็อกจริง"></div>
+    <button class="btn btn-warning" onclick="hqConfirmAdjust()">✅ ยืนยันปรับ</button>
+    <button class="btn btn-ghost" style="margin-top:8px" onclick="toggleDirectAction('adjust')">ยกเลิก</button></div>`;
+  rebuildProductSelect('hqADJ',BRANCHES[0]?.id,true);
+}
+function hqConfirmAdjust(){
+  const branch=document.getElementById('hqADJBranch').value,lotId=document.getElementById('hqADJLot').value;
+  const newQty=parseInt(document.getElementById('hqADJNewQty').value),note=document.getElementById('hqADJNote').value.trim();
+  const lot=STOCK.find(s=>s.id===lotId);
+  if(!lot||isNaN(newQty)||newQty<0){toast('⚠️ กรอกข้อมูลให้ถูกต้อง');return}
+  if(!note){toast('⚠️ กรุณากรอกเหตุผล');return}
+  const oldQty=lot.qty;lot.qty=newQty;
+  LOGS.push({id:lid(),type:'adjust',branch,product:lot.product,lot:lot.lot,qty:newQty,by:currentUser.u,at:nowStr(),note,revert:{deltas:[{lotId:lot.id,delta:(newQty-oldQty)}]}});
+  toast('✅ ปรับสต็อกเรียบร้อย');toggleDirectAction('adjust');renderHQStock();
+}
+
+// ─── HQ PENDING (plain rows) ────────────────────────────────────────
+function renderPending(){
+  const f={cat:document.getElementById('pendCat').value,prod:document.getElementById('pendProd').value,branch:document.getElementById('pendBranch').value,
+    from:document.getElementById('pendFrom').value,to:document.getElementById('pendTo').value};
+  let items=PENDING.filter(p=>{
+    const b=p.branch||p.from;
+    if(f.cat&&p.category!==f.cat)return false;
+    if(f.prod&&p.product!==f.prod)return false;
+    if(f.branch&&b!==f.branch)return false;
+    const dv=(p.requestAt||'').slice(0,10);
+    if(f.from&&dv<f.from)return false;
+    if(f.to&&dv>f.to)return false;
+    return true;
+  });
+  const wrap=document.getElementById('pendingList');
+  if(!items.length){wrap.innerHTML='<div class="card" style="text-align:center;color:var(--muted);padding:24px">ไม่มีรายการรออนุมัติ ✅</div>';return}
+  wrap.innerHTML=`<div class="tbl-wrap"><table><thead><tr><th>วันที่</th><th>ประเภท</th><th>สาขา</th><th>รายละเอียด</th><th>จำนวน</th><th>โดย</th><th>จัดการ</th></tr></thead><tbody>
+  ${items.map(p=>{
+    const b=p.branch||p.from;
+    let detail=p.type==='transfer'?`${p.product} Lot ${p.lot} → ${branchName(p.to)} (${p.note})`
+      :p.type==='adjust'?`${p.product} Lot ${p.lot}: ${p.oldQty}→${p.newQty} (${p.note})`
+      :`${p.product} Lot ${p.lot} หมดอายุ ${p.expiry} (${p.note})`;
+    return`<tr><td style="white-space:nowrap">${p.requestAt}</td><td>${typeLabel(p.type)}</td><td>${branchName(b)}</td><td>${detail}</td><td>${p.qty||p.newQty||0}</td><td>${p.requestBy}</td>
+      <td style="white-space:nowrap">
+        ${p.type==='add'?`<input type="number" id="costInput_${p.id}" placeholder="ต้นทุน" style="width:65px;padding:4px 6px;border:1px solid var(--border);border-radius:6px;font-size:12px;margin-right:4px">`:''}
+        <button class="btn btn-success btn-xs" onclick="approveItem('${p.id}')">✅</button>
+        <button class="btn btn-danger btn-xs" onclick="rejectItem('${p.id}')">❌</button>
+      </td></tr>`;
+  }).join('')}
+  </tbody></table></div>`;
+}
+function approveItem(id){
+  const item=PENDING.find(p=>p.id===id);if(!item)return;
+  if(item.type==='transfer'){
+    const lot=STOCK.find(s=>s.id===item.lotId);let toLotId=null;
+    if(lot){
+      lot.qty-=item.qty;
+      const existing=STOCK.find(s=>s.branch===item.to&&s.product===item.product&&s.lot===item.lot);
+      if(existing){existing.qty+=item.qty;toLotId=existing.id;}
+      else{toLotId=uid();STOCK.push({id:toLotId,branch:item.to,product:item.product,category:lot.category,lot:item.lot,expiry:lot.expiry,qty:item.qty,cost:lot.cost,unit:lot.unit,addedAt:today()});}
+    }
+    LOGS.push({id:lid(),type:'approve',branch:item.from,product:item.product,lot:item.lot,qty:item.qty,by:currentUser.u,at:nowStr(),note:`อนุมัติโอน → ${branchName(item.to)}`,
+      revert:(lot&&toLotId)?{deltas:[{lotId:item.lotId,delta:-item.qty},{lotId:toLotId,delta:item.qty}]}:null});
+  } else if(item.type==='adjust'){
+    const lot=STOCK.find(s=>s.id===item.lotId);
+    if(lot)lot.qty=item.newQty;
+    LOGS.push({id:lid(),type:'approve',branch:item.branch,product:item.product,lot:item.lot,qty:item.newQty,by:currentUser.u,at:nowStr(),note:`อนุมัติปรับสต็อก ${item.oldQty}→${item.newQty}`,
+      revert:lot?{deltas:[{lotId:item.lotId,delta:(item.newQty-item.oldQty)}]}:null});
+  } else if(item.type==='add'){
+    const costInput=document.getElementById(`costInput_${id}`);
+    const cost=costInput?parseFloat(costInput.value)||0:0;
+    addStockLot(item.branch,item.product,item.category,item.lot,item.expiry,item.qty,item.unit,cost,'อนุมัติรับสินค้า',currentUser.u);
+    LOGS.push({id:lid(),type:'approve',branch:item.branch,product:item.product,lot:item.lot,qty:item.qty,by:currentUser.u,at:nowStr(),note:'อนุมัติคำขอรับสินค้า'});
+  }
+  PENDING=PENDING.filter(p=>p.id!==id);
+  toast('✅ อนุมัติเรียบร้อย');renderPending();renderHQStock();
+}
+function rejectItem(id){
+  const item=PENDING.find(p=>p.id===id);if(!item)return;
+  LOGS.push({id:lid(),type:'reject',branch:item.branch||item.from,product:item.product,lot:item.lot,qty:0,by:currentUser.u,at:nowStr(),note:`ปฏิเสธ${typeLabel(item.type)}: ${item.note}`});
+  PENDING=PENDING.filter(p=>p.id!==id);
+  toast('❌ ปฏิเสธแล้ว');renderPending();
+}
+
+// ─── HQ LOG (plain rows + cancel) ────────────────────────────────────
+function renderHQLog(){
+  const branchF=document.getElementById('hqLogBranch').value,catF=document.getElementById('hqLogCat').value;
+  const prodF=document.getElementById('hqLogProd').value,typeF=document.getElementById('hqLogType').value;
+  const from=document.getElementById('hqLogFrom').value,to=document.getElementById('hqLogTo').value;
+  let logs=LOGS.slice().reverse();
+  if(branchF)logs=logs.filter(l=>l.branch===branchF);
+  if(catF){const names=PRODUCTS.filter(p=>p.category===catF).map(p=>p.name);logs=logs.filter(l=>names.includes(l.product));}
+  if(prodF)logs=logs.filter(l=>l.product===prodF);
+  if(typeF)logs=logs.filter(l=>l.type===typeF);
+  if(from)logs=logs.filter(l=>l.at.slice(0,10)>=from);
+  if(to)logs=logs.filter(l=>l.at.slice(0,10)<=to);
+  const wrap=document.getElementById('hqLogList');
+  if(!logs.length){wrap.innerHTML='<div class="card" style="text-align:center;color:var(--muted);padding:24px">ไม่พบบันทึก</div>';return}
+  wrap.innerHTML=`<div class="tbl-wrap"><table><thead><tr><th>วันที่</th><th>ประเภท</th><th>สาขา</th><th>สินค้า</th><th>Lot</th><th>จำนวน</th><th>โดย</th><th>หมายเหตุ</th><th>จัดการ</th></tr></thead><tbody>
+  ${logs.map(l=>`<tr${l.cancelled?' class="row-cancelled"':''}>
+    <td style="white-space:nowrap">${l.at}</td><td>${typeLabel(l.type)}</td><td>${branchName(l.branch)}</td><td>${l.product}</td><td>${l.lot}</td><td>${l.qty}</td><td>${l.by}</td>
+    <td>${l.note||''}${l.type==='add'?` | ต้นทุน: ${l.cost>0?l.cost.toLocaleString()+' ฿':'<span style="color:var(--warning)">ยังไม่ระบุ</span>'}`:''}</td>
+    <td style="white-space:nowrap">
+      ${(l.type==='add'&&!l.cancelled)?`<input type="number" placeholder="ระบุต้นทุน" id="fixCost_${l.id}" style="width:65px;padding:4px 6px;border:1px solid var(--border);border-radius:6px;font-size:12px;margin-right:4px"><button class="btn btn-outline btn-xs" onclick="fixLogCost('${l.id}','${l.lotId}')">บันทึก</button>`:''}
+      ${(l.revert&&!l.cancelled)?`<button class="btn btn-danger btn-xs" onclick="cancelLog('${l.id}')">↩️ ยกเลิก</button>`:''}
+      ${l.cancelled?`<span class="badge badge-gray">ยกเลิกแล้ว</span>`:''}
+    </td></tr>`).join('')}
+  </tbody></table></div>`;
+}
+function fixLogCost(logId,lotId){
+  const inp=document.getElementById(`fixCost_${logId}`);const val=parseFloat(inp.value);
+  if(isNaN(val)||val<0){toast('⚠️ กรอกต้นทุนให้ถูกต้อง');return}
+  const stock=STOCK.find(s=>s.id===lotId),log=LOGS.find(l=>l.id===logId);
+  if(stock)stock.cost=val;if(log)log.cost=val;
+  toast('✅ บันทึกต้นทุนแล้ว');renderHQLog();
+}
+function cancelLog(logId){
+  const log=LOGS.find(l=>l.id===logId);
+  if(!log||!log.revert||log.cancelled)return;
+  for(const d of log.revert.deltas){
+    const lot=STOCK.find(s=>s.id===d.lotId);
+    if(!lot){toast('⚠️ ไม่พบ Lot สินค้า อาจถูกลบไปแล้ว');return}
+    if(lot.qty-d.delta<0){toast('⚠️ ยกเลิกไม่ได้ เนื่องจากสต็อกถูกใช้ไปแล้วบางส่วน');return}
+  }
+  log.revert.deltas.forEach(d=>{const lot=STOCK.find(s=>s.id===d.lotId);lot.qty-=d.delta;});
+  log.cancelled=true;
+  LOGS.push({id:lid(),type:'cancel',branch:log.branch,product:log.product,lot:log.lot,qty:log.qty,by:currentUser.u,at:nowStr(),note:`ยกเลิกรายการ: ${typeLabel(log.type)}`});
+  toast('↩️ ยกเลิกรายการแล้ว');renderHQLog();
+}
+
+// ─── HQ COST ───────────────────────────────────────────────────────
+function renderCost(){
+  const branchF=document.getElementById('costBranch').value,catF=document.getElementById('costCat').value,prodF=document.getElementById('costProd').value;
+  const from=document.getElementById('costFrom').value,to=document.getElementById('costTo').value;
+  let rows=STOCK.filter(s=>{
+    if(branchF&&s.branch!==branchF)return false;
+    if(catF&&s.category!==catF)return false;
+    if(prodF&&s.product!==prodF)return false;
+    const dv=(s.addedAt||'').slice(0,10);
+    if(from&&dv&&dv<from)return false;
+    if(to&&dv&&dv>to)return false;
+    return true;
+  });
+  const byBranch={};
+  rows.forEach(s=>{if(!byBranch[s.branch])byBranch[s.branch]={total:0,items:[]};byBranch[s.branch].total+=s.cost*s.qty;byBranch[s.branch].items.push(s);});
+  const totalAll=Object.values(byBranch).reduce((a,b)=>a+b.total,0);
+  const wrap=document.getElementById('costWrap');
+  if(!rows.length){wrap.innerHTML='<div class="card" style="text-align:center;color:var(--muted);padding:24px">ไม่พบข้อมูล</div>';return}
+  wrap.innerHTML=`<div class="summary-grid"><div class="summary-card"><div class="s-num">${totalAll.toLocaleString()}</div><div class="s-label">มูลค่าสต็อกรวม (฿)</div></div>
+    <div class="summary-card"><div class="s-num">${rows.length}</div><div class="s-label">รายการ Lot</div></div></div>
+    ${Object.entries(byBranch).map(([bid,data])=>`<div class="card"><div class="card-title">${branchName(bid)} — มูลค่า: ${data.total.toLocaleString()} ฿</div>
+      <div class="tbl-wrap"><table><thead><tr><th>สินค้า</th><th>Lot</th><th>จำนวน</th><th>ต้นทุน/หน่วย</th><th>มูลค่า</th></tr></thead>
+      <tbody>${data.items.map(s=>`<tr><td>${s.product}</td><td>${s.lot}</td><td>${s.qty}</td><td>${s.cost.toLocaleString()}</td><td>${(s.cost*s.qty).toLocaleString()} ฿</td></tr>`).join('')}</tbody></table></div></div>`).join('')}`;
+}
+
+// ─── HQ SETTINGS ─────────────────────────────────────────────────
+function setSettingsTab(tab){
+  settingsTab=tab;
+  document.getElementById('stabBranch').classList.toggle('active',tab==='branch');
+  document.getElementById('stabProd').classList.toggle('active',tab==='prod');
+  document.getElementById('settingsBranchWrap').style.display=tab==='branch'?'block':'none';
+  document.getElementById('settingsProdWrap').style.display=tab==='prod'?'block':'none';
+}
+function renderSettings(){renderSettingsBranch();renderSettingsProd();}
+function renderSettingsBranch(){
+  const wrap=document.getElementById('settingsBranchWrap');
+  wrap.innerHTML=`<div class="card"><div class="card-title">🏢 รายชื่อสาขา</div>
+    ${BRANCHES.map(b=>{const hasStock=STOCK.some(s=>s.branch===b.id);
+      return`<div class="crud-row"><div><span class="editable" id="bname_${b.id}" onclick="editBranchName('${b.id}',this)">${b.name}</span>
+        <div class="crud-sub">${b.id} ${hasStock?'· มีสต็อกอยู่':''}</div></div>
+        <div class="crud-actions"><button class="btn btn-danger btn-xs" onclick="deleteBranch('${b.id}')">🗑️ ลบ</button></div></div>`;}).join('')}
+    <div class="add-form"><input id="newBranchName" placeholder="ชื่อสาขาใหม่..."><button class="btn btn-success btn-sm" style="flex:0 0 auto" onclick="addBranch()">➕ เพิ่มสาขา</button></div>
+  </div>`;
+}
+function editBranchName(id,el){
+  const cur=el.textContent;
+  el.innerHTML=`<input class="inline-input" style="width:140px" value="${cur}" onblur="saveBranchName('${id}',this)" onkeydown="if(event.key==='Enter')this.blur()" autofocus>`;
+  el.querySelector('input').focus();
+}
+function saveBranchName(id,inp){
+  const val=inp.value.trim();if(!val){renderSettingsBranch();return}
+  const b=BRANCHES.find(x=>x.id===id);b.name=val;
+  const u=USERS.find(x=>x.branch===id);if(u)u.name=val;
+  toast('✅ แก้ไขชื่อสาขาแล้ว');renderSettingsBranch();refreshDropdowns();renderHQStock();
+}
+function addBranch(){
+  const name=document.getElementById('newBranchName').value.trim();
+  if(!name){toast('⚠️ กรอกชื่อสาขา');return}
+  let num=BRANCHES.length+1,newId='B'+num;
+  while(BRANCHES.some(b=>b.id===newId)){newId='B'+(++num);}
+  BRANCHES.push({id:newId,name});
+  const username='branch'+num;
+  USERS.push({u:username,p:'b123',role:'branch',name,branch:newId});
+  toast(`✅ เพิ่มสาขาแล้ว! Login: ${username} / b123`);
+  renderSettingsBranch();refreshDropdowns();renderHQStock();
+}
+function deleteBranch(id){
+  if(STOCK.some(s=>s.branch===id)){toast('⚠️ ลบไม่ได้ เพราะสาขานี้ยังมีสต็อกอยู่');return}
+  if(!confirm('ยืนยันลบสาขานี้?'))return;
+  BRANCHES=BRANCHES.filter(b=>b.id!==id);USERS=USERS.filter(u=>u.branch!==id);
+  toast('🗑️ ลบสาขาแล้ว');renderSettingsBranch();refreshDropdowns();renderHQStock();
+}
+function renderSettingsProd(){
+  const wrap=document.getElementById('settingsProdWrap');
+  wrap.innerHTML=`<div class="card"><div class="card-title">🏷️ หมวดหมู่สินค้า</div>
+    <div>${CATEGORIES.map(c=>`<span class="chip">${c}<button onclick="deleteCategory('${c}')">✕</button></span>`).join('')}</div>
+    <div class="add-form"><input id="newCatName" placeholder="หมวดหมู่ใหม่..."><button class="btn btn-success btn-sm" style="flex:0 0 auto" onclick="addCategory()">➕ เพิ่ม</button></div>
+  </div>
+  <div class="card"><div class="card-title">📦 รายการสินค้า</div>
+    ${PRODUCTS.map(p=>`<div class="crud-row"><div><span class="crud-name">${p.name}</span><div class="crud-sub">${p.category}</div></div>
+      <div class="crud-actions">
+        <select onchange="changeProdCategory('${p.name}',this.value)" style="padding:5px 8px;border-radius:8px;border:1px solid var(--border);font-family:inherit;font-size:12px">
+          ${CATEGORIES.map(c=>`<option value="${c}" ${c===p.category?'selected':''}>${c}</option>`).join('')}
+        </select>
+        <button class="btn btn-danger btn-xs" onclick="deleteProduct('${p.name}')">🗑️</button>
+      </div></div>`).join('')}
+    <div class="add-form"><input id="newProdName" placeholder="ชื่อสินค้าใหม่..."><select id="newProdCat">${CATEGORIES.map(c=>`<option value="${c}">${c}</option>`).join('')}</select>
+      <button class="btn btn-success btn-sm" style="flex:0 0 auto" onclick="addProduct()">➕ เพิ่ม</button></div>
+  </div>`;
+}
+function addCategory(){
+  const name=document.getElementById('newCatName').value.trim();
+  if(!name){toast('⚠️ กรอกชื่อหมวดหมู่');return}
+  if(CATEGORIES.includes(name)){toast('⚠️ มีหมวดหมู่นี้แล้ว');return}
+  CATEGORIES.push(name);toast('✅ เพิ่มหมวดหมู่แล้ว');renderSettingsProd();refreshDropdowns();renderHQStock();
+}
+function deleteCategory(cat){
+  if(PRODUCTS.some(p=>p.category===cat)){toast('⚠️ ลบไม่ได้ เพราะมีสินค้าใช้หมวดหมู่นี้อยู่');return}
+  CATEGORIES=CATEGORIES.filter(c=>c!==cat);toast('🗑️ ลบหมวดหมู่แล้ว');renderSettingsProd();refreshDropdowns();renderHQStock();
+}
+function addProduct(){
+  const name=document.getElementById('newProdName').value.trim(),cat=document.getElementById('newProdCat').value;
+  if(!name){toast('⚠️ กรอกชื่อสินค้า');return}
+  if(PRODUCTS.some(p=>p.name===name)){toast('⚠️ มีสินค้านี้แล้ว');return}
+  PRODUCTS.push({name,category:cat});toast('✅ เพิ่มสินค้าแล้ว');renderSettingsProd();refreshDropdowns();renderHQStock();
+}
+function changeProdCategory(name,cat){
+  const p=PRODUCTS.find(x=>x.name===name);if(p)p.category=cat;
+  toast('✅ แก้ไขหมวดหมู่แล้ว');refreshDropdowns();renderHQStock();
+}
+function deleteProduct(name){
+  if(STOCK.some(s=>s.product===name)){toast('⚠️ ลบไม่ได้ เพราะมีสต็อกสินค้านี้อยู่');return}
+  if(!confirm('ยืนยันลบสินค้านี้?'))return;
+  PRODUCTS=PRODUCTS.filter(p=>p.name!==name);toast('🗑️ ลบสินค้าแล้ว');renderSettingsProd();refreshDropdowns();renderHQStock();
+}
+</script>
+</body>
+</html>
